@@ -12,6 +12,13 @@ La API no cambia: este documento solo describe la interfaz.
 - La lógica pura (reglas, validaciones, textos de error) vive en `frontend/logica.js`;
   la vista (DOM y peticiones) en `frontend/app.js`.
 - Los datos de la API se pintan siempre como texto (`textContent`), nunca como HTML.
+- `frontend/app.js` exporta `iniciar({ documento, fetch })`, que devuelve una promesa que se
+  resuelve al terminar la primera carga (aunque falle). Solo se arranca solo cuando existe un
+  `document` global (en el navegador), para poder importarlo desde los tests sin efectos.
+- `frontend/package.json` mínimo (`{"type": "module"}`) para que Node trate los `.js` como módulos.
+  No declara dependencias.
+- Funciones de `frontend/logica.js`: `transicionesDesde(estado)`, `validarNueva(datos)`,
+  `validarCierre(prioridad, comentario)` y `textoError(datos, codigo)`.
 
 ## Vista: pantalla única `/ui/`
 | Zona               | Contenido                                                         |
@@ -22,6 +29,7 @@ La API no cambia: este documento solo describe la interfaz.
 | Lista vacía        | texto "No hay incidencias." (solo si la lista está vacía)         |
 
 Cada tarjeta muestra: id, aula, descripción, prioridad, estado y comentario (si lo hay).
+Los botones de estado se llaman "En curso" y "Cerrar".
 
 ### Identificadores (contrato con los tests)
 | Elemento                  | Identificador                                    |
@@ -32,7 +40,7 @@ Cada tarjeta muestra: id, aula, descripción, prioridad, estado y comentario (si
 | Mensaje                   | `mensaje`                                        |
 | Lista / lista vacía       | `lista`, `vacio`                                 |
 | Reintentar carga          | `reintentar`                                     |
-| Tarjeta de incidencia     | `incidencia-{id}`                                |
+| Tarjeta de incidencia     | `incidencia-{id}`, hija directa de `lista`, con `data-estado` y `data-prioridad` |
 | Comentario de cierre      | `comentario-{id}`                                |
 | Botones de estado         | `accion-{id}-en_curso`, `accion-{id}-cerrada`    |
 
@@ -157,6 +165,21 @@ Cada tarjeta muestra: id, aula, descripción, prioridad, estado y comentario (si
 - **Dado** que la carga inicial falló y el servidor ya responde bien con una incidencia
 - **Cuando** pulso "Reintentar"
 - **Entonces** veo la tarjeta, desaparece el botón "Reintentar" y se borra el mensaje de error
+
+### Evitar el doble envío al crear
+- **Dado** que el servidor tarda en responder al `POST`
+- **Cuando** envío el formulario dos veces seguidas con datos válidos
+- **Entonces** solo se envía un `POST`, el botón Crear está desactivado mientras espera y se reactiva al terminar
+
+### Evitar el doble envío al cambiar de estado
+- **Dado** una incidencia `abierta` y que el servidor tarda en responder al `PATCH`
+- **Cuando** pulso "En curso" dos veces seguidas
+- **Entonces** solo se envía un `PATCH` y el botón está desactivado mientras espera
+
+### Recortar el comentario al cerrar
+- **Dado** una incidencia `abierta` de prioridad `alta`
+- **Cuando** escribo "  Cambiada la lámpara " y pulso "Cerrar"
+- **Entonces** el `PATCH` lleva el comentario "Cambiada la lámpara"
 
 ### Datos con HTML se muestran como texto
 - **Dado** una incidencia con descripción `<img src=x onerror=alert(1)>`
