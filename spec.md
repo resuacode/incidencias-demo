@@ -110,6 +110,10 @@ devuelve 404 con el mensaje `Incidencia no encontrada`.
 - **Cuando** cambio su estado a `cerrada` sin comentario
 - **Entonces** recibo 200 y el estado es `cerrada`
 
+## Interfaz web
+La API también sirve una pantalla estática en `/ui/`. Su especificación está en
+`spec_frontend.md`; no cambia ninguna ruta ni regla de esta API.
+
 ## Fuera de alcance
 - Filtros en el listado.
 - Paginación.
