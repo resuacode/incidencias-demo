@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Incidencias del aula</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header>
+    <h1>Incidencias del aula</h1>
+  </header>
+
+  <main>
+    <section class="tarjeta">
+      <h2>Nueva incidencia</h2>
+      <form id="formulario-nueva">
+        <label>Aula
+          <input name="aula" required>
+        </label>
+        <label>Descripción
+          <input name="descripcion" required>
+        </label>
+        <label>Prioridad
+          <select name="prioridad">
+            <option value="baja">Baja</option>
+            <option value="media" selected>Media</option>
+            <option value="alta">Alta</option>
+          </select>
+        </label>
+        <button type="submit">Crear</button>
+      </form>
+    </section>
+
+    <p id="mensaje" role="status" hidden></p>
+
+    <section>
+      <h2>Incidencias</h2>
+      <p id="vacio" hidden>No hay incidencias.</p>
+      <ul id="lista"></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

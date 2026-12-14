@@ -1,0 +1,52 @@
+* { box-sizing: border-box; }
+
+body {
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  background: #f4f5f7;
+  color: #1f2933;
+}
+
+header { background: #2b4c7e; color: #fff; padding: 1rem 2rem; }
+h1 { margin: 0; font-size: 1.4rem; }
+h2 { font-size: 1.1rem; }
+main { max-width: 760px; margin: 0 auto; padding: 1rem; }
+
+.tarjeta {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+}
+
+form { display: grid; gap: .75rem; }
+label { display: grid; gap: .25rem; font-size: .9rem; }
+input, select, button { font: inherit; padding: .5rem; }
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 6px;
+  background: #2b4c7e;
+  color: #fff;
+}
+button:hover { background: #1f3a62; }
+
+#mensaje {
+  background: #fde8e8;
+  color: #9b1c1c;
+  border-radius: 6px;
+  padding: .75rem 1rem;
+}
+
+ul { list-style: none; padding: 0; display: grid; gap: .75rem; }
+.cabecera { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.cabecera strong { margin-right: auto; }
+.comentario { font-style: italic; color: #52606d; }
+.acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+.etiqueta { font-size: .75rem; padding: .15rem .5rem; border-radius: 999px; background: #e4e7eb; }
+.prioridad-alta { background: #fbd5d5; color: #9b1c1c; }
+.prioridad-media { background: #fdf3c4; color: #7a5d00; }
+.prioridad-baja { background: #d6f0dd; color: #1b6b35; }
+.estado-en_curso { background: #d3e4fb; color: #1d4e89; }
+.estado-cerrada { background: #cbd2d9; color: #3e4c59; }
