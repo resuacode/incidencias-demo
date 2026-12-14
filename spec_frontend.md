@@ -1,0 +1,189 @@
+# Especificación: frontend de incidencias del aula
+
+## Objetivo
+Una pantalla web sencilla para que el profesorado registre incidencias del aula,
+vea su estado y las haga avanzar hasta cerrarlas, usando la API de `spec.md`.
+La API no cambia: este documento solo describe la interfaz.
+
+## Alcance técnico
+- Páginas estáticas (HTML, JS y CSS) en `frontend/`, servidas por la propia API en `/ui/`
+  (mismo origen: rutas relativas, sin CORS).
+- Sin frameworks, sin paso de compilación, sin CDN, sin librerías externas.
+- La lógica pura (reglas, validaciones, textos de error) vive en `frontend/logica.js`;
+  la vista (DOM y peticiones) en `frontend/app.js`.
+- Los datos de la API se pintan siempre como texto (`textContent`), nunca como HTML.
+
+## Vista: pantalla única `/ui/`
+| Zona               | Contenido                                                         |
+| :----------------- | :---------------------------------------------------------------- |
+| Formulario "Nueva" | aula, descripción, prioridad (`baja`/`media`/`alta`, por defecto `media`) y botón Crear |
+| Mensaje            | región `role="alert"` para errores y avisos; oculta si no hay mensaje |
+| Lista              | una tarjeta por incidencia, en orden de creación                  |
+| Lista vacía        | texto "No hay incidencias." (solo si la lista está vacía)         |
+
+Cada tarjeta muestra: id, aula, descripción, prioridad, estado y comentario (si lo hay).
+
+### Identificadores (contrato con los tests)
+| Elemento                  | Identificador                                    |
+| :------------------------ | :----------------------------------------------- |
+| Formulario nueva          | `data-testid="formulario-nueva"`                 |
+| Campos del formulario     | `campo-aula`, `campo-descripcion`, `campo-prioridad` |
+| Botón crear               | `boton-crear`                                    |
+| Mensaje                   | `mensaje`                                        |
+| Lista / lista vacía       | `lista`, `vacio`                                 |
+| Reintentar carga          | `reintentar`                                     |
+| Tarjeta de incidencia     | `incidencia-{id}`                                |
+| Comentario de cierre      | `comentario-{id}`                                |
+| Botones de estado         | `accion-{id}-en_curso`, `accion-{id}-cerrada`    |
+
+## Reglas
+- Al cargar la pantalla se lista con `GET /incidencias`.
+- Tras cada acción que cambie datos (crear o cambiar estado), **y también tras un error del
+  servidor**, se vuelve a listar desde la API: la pantalla nunca muestra datos inventados.
+- Crear: se recortan los espacios sobrantes de `aula` y `descripcion` (`" 12 "` se envía como `"12"`)
+  y se valida que no queden vacíos. Si no es válido no se envía nada y se muestra qué campo falla.
+- Tras crear con éxito se vacía el formulario (la prioridad vuelve a `media`).
+- Botones de estado según el estado actual (mismas transiciones que la API):
+  - `abierta`: "En curso" y "Cerrar".
+  - `en_curso`: "Cerrar".
+  - `cerrada`: ninguno.
+- Las tarjetas `abierta` y `en_curso` muestran siempre un campo de comentario junto al botón "Cerrar".
+  Es opcional, salvo en prioridad `alta`, donde es obligatorio (no vacío ni solo espacios):
+  si falta, no se envía y se muestra el aviso.
+- El comentario se recorta; si queda vacío (prioridad no alta) no se envía el campo `comentario`.
+- Si falla la carga de la lista (red o error del servidor) se muestra el error, **no** se muestra
+  "No hay incidencias." y aparece un botón "Reintentar" que vuelve a listar. El botón se oculta
+  cuando la carga tiene éxito.
+- Errores del servidor: se muestra el `detail` si es texto (p. ej. "Incidencia no encontrada");
+  si es la lista de errores de validación (422) se muestra `campo: mensaje` por cada error;
+  si no hay cuerpo legible, "Error {código}".
+- Fallo de red (no hay respuesta): mensaje "No se pudo conectar con el servidor".
+- Al hacer una acción con éxito se borra el mensaje anterior.
+- Mientras una petición está en curso, el botón pulsado se desactiva (evita dobles envíos).
+
+## Escenarios
+
+### Listar sin incidencias
+- **Dado** que la API no tiene incidencias
+- **Cuando** abro la pantalla
+- **Entonces** veo "No hay incidencias." y la lista no tiene tarjetas
+
+### Listar en orden de creación
+- **Dado** que la API tiene una incidencia del aula "12" y después otra del aula "14"
+- **Cuando** abro la pantalla
+- **Entonces** veo primero la tarjeta del aula "12" y después la del aula "14", y no veo "No hay incidencias."
+
+### Crear una incidencia
+- **Dado** que no hay incidencias
+- **Cuando** relleno aula "12", descripción "El proyector no enciende", prioridad `alta` y pulso Crear
+- **Entonces** se envía `POST /incidencias` con esos datos, aparece una tarjeta `abierta` y el formulario queda vacío
+
+### Crear con el aula en blanco
+- **Dado** que no hay incidencias
+- **Cuando** relleno aula "   ", descripción "No hay red" y pulso Crear
+- **Entonces** no se envía ninguna petición `POST`, veo un aviso que menciona el aula y no aparece ninguna tarjeta
+
+### Crear con la descripción vacía
+- **Dado** que no hay incidencias
+- **Cuando** relleno aula "12", descripción "" y pulso Crear
+- **Entonces** no se envía ninguna petición `POST` y veo un aviso que menciona la descripción
+
+### Mostrar el error 422 del servidor al crear
+- **Dado** que el servidor responde 422 con un error de validación en `descripcion`
+- **Cuando** pulso Crear con datos que la pantalla da por válidos
+- **Entonces** veo en el mensaje `descripcion` y el texto del error, y se vuelve a listar desde la API
+
+### Botones de una incidencia abierta
+- **Dado** una incidencia `abierta`
+- **Cuando** la veo en la lista
+- **Entonces** tiene los botones "En curso" y "Cerrar"
+
+### Botones de una incidencia en curso
+- **Dado** una incidencia `en_curso`
+- **Cuando** la veo en la lista
+- **Entonces** solo tiene el botón "Cerrar"
+
+### Una incidencia cerrada no tiene botones
+- **Dado** una incidencia `cerrada` con comentario "Cambiada la lámpara"
+- **Cuando** la veo en la lista
+- **Entonces** no tiene botones de estado ni campo de comentario, y muestra el comentario
+
+### Pasar una incidencia a en curso
+- **Dado** una incidencia `abierta`
+- **Cuando** pulso "En curso"
+- **Entonces** se envía `PATCH /incidencias/{id}/estado` con `{"estado": "en_curso"}` y la tarjeta pasa a `en_curso`
+
+### Cerrar una incidencia de prioridad alta sin comentario
+- **Dado** una incidencia `abierta` de prioridad `alta`
+- **Cuando** pulso "Cerrar" con el comentario vacío o solo espacios
+- **Entonces** no se envía ninguna petición `PATCH`, veo un aviso que menciona el comentario y la incidencia sigue `abierta`
+
+### Cerrar una incidencia de prioridad alta con comentario
+- **Dado** una incidencia `abierta` de prioridad `alta`
+- **Cuando** escribo "Cambiada la lámpara" y pulso "Cerrar"
+- **Entonces** se envía `{"estado": "cerrada", "comentario": "Cambiada la lámpara"}` y la tarjeta queda `cerrada` mostrando el comentario
+
+### Cerrar una incidencia de prioridad baja sin comentario
+- **Dado** una incidencia `abierta` de prioridad `baja`
+- **Cuando** pulso "Cerrar" sin comentario
+- **Entonces** se envía `{"estado": "cerrada"}` sin comentario y la tarjeta queda `cerrada`
+
+### Mostrar el error 409 y refrescar
+- **Dado** una incidencia que en pantalla está `abierta` pero en el servidor ya está `cerrada`
+- **Cuando** pulso "En curso" y el servidor responde 409
+- **Entonces** veo el mensaje de error y la tarjeta se actualiza a `cerrada` (por el nuevo listado)
+
+### Mostrar el error 404
+- **Dado** una incidencia que en pantalla existe pero el servidor ya no la tiene
+- **Cuando** pulso "En curso" y el servidor responde 404 "Incidencia no encontrada"
+- **Entonces** veo "Incidencia no encontrada" y la tarjeta desaparece (por el nuevo listado)
+
+### Fallo de red
+- **Dado** que el servidor no responde
+- **Cuando** pulso Crear con datos válidos
+- **Entonces** veo "No se pudo conectar con el servidor" y el formulario conserva lo que escribí
+
+### Crear recortando espacios
+- **Dado** que no hay incidencias
+- **Cuando** relleno aula " 12 ", descripción "  No hay red " y pulso Crear
+- **Entonces** el `POST` lleva aula "12" y descripción "No hay red"
+
+### Fallo al cargar la lista
+- **Dado** que el servidor responde 500 al listar
+- **Cuando** abro la pantalla
+- **Entonces** veo un mensaje de error, no veo "No hay incidencias." y aparece el botón "Reintentar"
+
+### Reintentar la carga
+- **Dado** que la carga inicial falló y el servidor ya responde bien con una incidencia
+- **Cuando** pulso "Reintentar"
+- **Entonces** veo la tarjeta, desaparece el botón "Reintentar" y se borra el mensaje de error
+
+### Datos con HTML se muestran como texto
+- **Dado** una incidencia con descripción `<img src=x onerror=alert(1)>`
+- **Cuando** la veo en la lista
+- **Entonces** el texto aparece tal cual y no se crea ningún elemento `img` en la página
+
+### El servidor sirve la pantalla
+- **Dado** la API arrancada
+- **Cuando** pido `GET /ui/`, `/ui/app.js`, `/ui/logica.js` y `/ui/estilos.css`
+- **Entonces** recibo 200 en las cuatro, y el HTML contiene todos los identificadores del contrato
+
+### La API no se ve afectada
+- **Dado** la API arrancada
+- **Cuando** uso cualquier ruta de `spec.md`
+- **Entonces** se comporta igual que antes (los tests de `tests/test_incidencias.py` siguen pasando)
+
+## Fuera de alcance
+- Filtros, paginación, orden alternativo, búsqueda.
+- Editar o borrar incidencias; reabrir.
+- Usuarios, login, permisos.
+- Refresco automático (polling) o tiempo real.
+- Frameworks, build, npm, CDN, tests en navegador real (Playwright/Selenium).
+- Internacionalización (solo español).
+- Límite de longitud de `aula` y `descripcion` (la API no lo define).
+
+## Preguntas abiertas
+- ¿Qué pasa si dos pestañas modifican la misma incidencia? Se cubre solo con 409/404 + relistado.
+- ¿Hace falta confirmar antes de cerrar? De momento no.
+- Revisión de la spec hecha con el agente: decisiones tomadas = recortar espacios, reintentar en la carga
+  inicial, campo de comentario siempre visible, sin límite de longitud.
