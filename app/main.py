@@ -1,6 +1,8 @@
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, field_validator
 
 app = FastAPI(title="Incidencias del aula")
@@ -79,3 +81,12 @@ def cambiar_estado(id_incidencia: int, cambio: CambioEstado) -> Incidencia:
         incidencia.comentario = cambio.comentario
     incidencia.estado = cambio.estado
     return incidencia
+
+
+# Pantalla web estática (spec_frontend.md), en el mismo origen que la API.
+# Va al final para que no tape ninguna ruta de la API.
+app.mount(
+    "/ui",
+    StaticFiles(directory=Path(__file__).parent.parent / "frontend", html=True),
+    name="ui",
+)
