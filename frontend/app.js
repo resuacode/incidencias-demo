@@ -115,6 +115,7 @@ export function iniciar({ documento, fetch }) {
       comentario.placeholder = `Comentario de cierre (${obligatorio})`;
       comentario.setAttribute("aria-label", `Comentario de cierre de la incidencia ${incidencia.id}`);
       comentario.dataset.testid = `comentario-${incidencia.id}`;
+      comentario.addEventListener("input", () => marcar(comentario, false));
       acciones.append(comentario);
 
       for (const destino of destinos) {
@@ -236,6 +237,10 @@ export function iniciar({ documento, fetch }) {
   }
 
   formulario.addEventListener("submit", crear);
+  // La marca de error de un campo desaparece en cuanto se escribe en él.
+  for (const campo of [campoAula, campoDescripcion]) {
+    campo.addEventListener("input", () => marcar(campo, false));
+  }
   reintentar.addEventListener("click", () => {
     mostrarMensaje("");
     return cargar();
