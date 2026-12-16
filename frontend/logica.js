@@ -45,3 +45,9 @@ export function textoError(datos, codigo) {
   }
   return `Error ${codigo}`;
 }
+
+// Texto del resumen: cuántas incidencias hay en cada estado.
+export function resumen(incidencias) {
+  const cuenta = (estado) => incidencias.filter((i) => i.estado === estado).length;
+  return `Abiertas: ${cuenta("abierta")} · En curso: ${cuenta("en_curso")} · Cerradas: ${cuenta("cerrada")}`;
+}

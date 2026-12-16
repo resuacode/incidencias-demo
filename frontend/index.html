@@ -3,42 +3,51 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Incidencias del aula</title>
   <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
-  <header>
+  <header class="cabecera-pagina">
     <h1>Incidencias del aula</h1>
+    <p class="subtitulo">Registra lo que falla y sigue su estado hasta que se resuelve.</p>
   </header>
 
   <main>
-    <section class="panel">
-      <h2>Nueva incidencia</h2>
-      <form data-testid="formulario-nueva">
-        <label>Aula
+    <section class="panel" aria-labelledby="titulo-nueva">
+      <h2 id="titulo-nueva">Nueva incidencia</h2>
+      <form data-testid="formulario-nueva" class="formulario" novalidate>
+        <label class="campo campo-aula">
+          <span>Aula</span>
           <input data-testid="campo-aula" name="aula" autocomplete="off">
         </label>
-        <label>Descripción
-          <input data-testid="campo-descripcion" name="descripcion" autocomplete="off">
-        </label>
-        <label>Prioridad
+        <label class="campo campo-prioridad">
+          <span>Prioridad</span>
           <select data-testid="campo-prioridad" name="prioridad">
             <option value="baja">Baja</option>
             <option value="media" selected>Media</option>
             <option value="alta">Alta</option>
           </select>
         </label>
-        <button type="submit" data-testid="boton-crear">Crear</button>
+        <label class="campo campo-descripcion">
+          <span>Descripción</span>
+          <input data-testid="campo-descripcion" name="descripcion" autocomplete="off">
+        </label>
+        <button type="submit" class="boton-primario" data-testid="boton-crear">Crear</button>
       </form>
     </section>
 
-    <p data-testid="mensaje" role="alert" hidden></p>
+    <p data-testid="mensaje" class="mensaje" role="alert" hidden></p>
+    <p data-testid="aviso" class="aviso" role="status" hidden></p>
 
-    <section>
-      <h2>Incidencias</h2>
-      <p data-testid="vacio" hidden>No hay incidencias.</p>
-      <button type="button" data-testid="reintentar" hidden>Reintentar</button>
-      <ul data-testid="lista"></ul>
+    <section aria-labelledby="titulo-lista">
+      <div class="encabezado-lista">
+        <h2 id="titulo-lista">Incidencias</h2>
+        <p data-testid="resumen" class="resumen" hidden></p>
+      </div>
+      <p data-testid="vacio" class="vacio" hidden>No hay incidencias.</p>
+      <button type="button" class="boton-secundario" data-testid="reintentar" hidden>Reintentar</button>
+      <ul data-testid="lista" aria-busy="false"></ul>
     </section>
   </main>
 
