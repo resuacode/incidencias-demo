@@ -32,3 +32,5 @@ API REST de incidencias del aula. La API se especifica en `spec.md` y el fronten
 - Flujo obligatorio en cada cambio: spec primero, después los tests en rojo (solo tests, confírmalo ejecutándolos), después el código mínimo hasta verde sin tocar los tests. Para un cambio de requisitos, empieza por la spec.
 - Nombres de variables y funciones del frontend, en español sin tildes.
 - Cuando termines una implementación, indica los ficheros tocados y usa `/revisar-diff` antes de proponer el commit.
+- Estilos: los colores solo se definen como variables CSS (`#rrggbb`) en `:root` y en el tema oscuro; en el resto del CSS, `var(--...)`. Sin fuentes ni recursos externos.
+- Frontend: los elementos nuevos de la pantalla (`resumen`, `aviso`) son opcionales para `app.js`; no rompas el contrato de la spec anterior.

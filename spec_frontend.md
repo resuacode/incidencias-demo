@@ -42,6 +42,9 @@ Los botones de estado se llaman "En curso" y "Cerrar".
 | Mensaje                   | `mensaje`                                        |
 | Lista / lista vacía       | `lista`, `vacio`                                 |
 | Reintentar carga          | `reintentar`                                     |
+| Resumen de contadores     | `resumen`                                        |
+| Aviso de éxito            | `aviso` (`role="status"`)                        |
+| Insignias de la tarjeta   | `estado-{id}`, `prioridad-{id}`                  |
 | Tarjeta de incidencia     | `incidencia-{id}`, hija directa de `lista`, con `data-estado` y `data-prioridad` |
 | Comentario de cierre      | `comentario-{id}`                                |
 | Botones de estado         | `accion-{id}-en_curso`, `accion-{id}-cerrada`    |
@@ -73,6 +76,45 @@ Los botones de estado se llaman "En curso" y "Cerrar".
   **última pedida**: la respuesta de una carga anterior que llega tarde se descarta.
 - Al hacer una acción con éxito se borra el mensaje anterior.
 - Mientras una petición está en curso, el botón pulsado se desactiva (evita dobles envíos).
+
+## Interfaz y accesibilidad
+Reglas de presentación y de experiencia de uso. No cambian el contrato de datos ni de la API.
+
+### Comportamiento
+- **Insignias:** cada tarjeta muestra el estado y la prioridad como insignias de **texto**
+  (`estado-{id}`: "Abierta", "En curso", "Cerrada"; `prioridad-{id}`: "Baja", "Media", "Alta"),
+  con `data-estado`/`data-prioridad` para el estilo. El color nunca es la única señal.
+- **Resumen:** `resumen` muestra `Abiertas: N · En curso: N · Cerradas: N` cuando hay al menos una
+  incidencia, y está oculto si no hay ninguna. Lo calcula `resumen(incidencias)` en `logica.js`.
+- **Aviso de éxito:** `aviso` (`role="status"`) muestra, tras una acción con éxito,
+  "Incidencia #{id} creada", "Incidencia #{id} en curso" o "Incidencia #{id} cerrada".
+  Está oculto en cualquier otro momento. Un error oculta el aviso y muestra `mensaje`;
+  `mensaje` y `aviso` nunca se ven a la vez. Al empezar cualquier acción se oculta el aviso anterior.
+- **Foco y validación:** si falla la validación al crear, los campos con error llevan
+  `aria-invalid="true"` y el foco va al primero (aula antes que descripción). Si falta el comentario
+  al cerrar una `alta`, lo mismo con `comentario-{id}`. El atributo se quita al volver a intentarlo.
+  Tras crear con éxito el foco vuelve a `campo-aula`.
+- **Botón Crear:** mientras espera la respuesta muestra "Creando…" y vuelve a "Crear" al terminar.
+- **Carga:** `lista` lleva `aria-busy="true"` mientras se carga y `aria-busy="false"` al terminar
+  (con éxito o con error).
+- **Comentario de cierre:** el `placeholder` es "Comentario de cierre (obligatorio)" en prioridad
+  `alta` y "Comentario de cierre (opcional)" en las demás. Lleva `aria-label`
+  "Comentario de cierre de la incidencia {id}".
+- **Elementos opcionales:** `resumen` y `aviso` son opcionales para `app.js`: si no están en la
+  página, todo lo demás funciona igual. Tampoco falla si un elemento no soporta `focus()`.
+
+### Estilos (`frontend/estilos.css`)
+- Todos los colores se definen **solo** como variables CSS en `:root`, en formato `#rrggbb`;
+  el resto del CSS usa `var(--...)`. No hay colores literales fuera de esos bloques.
+- Hay un tema claro (`:root`) y un tema oscuro automático (`@media (prefers-color-scheme: dark)`
+  que redefine las mismas variables). Sin interruptor.
+- Contraste AA (≥ 4,5:1) en claro y en oscuro para: `--color-texto` sobre `--color-fondo` y sobre
+  `--color-superficie`; `--color-texto-suave` sobre `--color-superficie`; y cada par
+  `--{x}-texto` / `--{x}-fondo` (botón primario, peligro, aviso, error, insignias de estado y prioridad).
+- Foco visible con `:focus-visible`; animaciones desactivadas con `prefers-reduced-motion: reduce`.
+- Diseño móvil primero: una columna por defecto y mejoras con `@media (min-width: ...)`.
+- Los controles tienen una altura mínima de 2,5rem (`--alto-control`).
+- Solo tipografía de sistema: sin `@import`, `url(http...)` ni fuentes externas.
 
 ## Escenarios
 
@@ -211,6 +253,91 @@ Los botones de estado se llaman "En curso" y "Cerrar".
 - **Cuando** pido `/ui/package.json`, `/ui/tests/vista.test.mjs` y `/ui/tests/ayudas/dom_falso.mjs`
 - **Entonces** recibo 404 en los tres
 
+### Insignias de texto en la tarjeta
+- **Dado** una incidencia `en_curso` de prioridad `alta`
+- **Cuando** la veo en la lista
+- **Entonces** `estado-{id}` dice "En curso" y `prioridad-{id}` dice "Alta"
+
+### Resumen de incidencias
+- **Dado** dos incidencias `abierta`, una `en_curso` y tres `cerrada`
+- **Cuando** abro la pantalla
+- **Entonces** `resumen` dice "Abiertas: 2 · En curso: 1 · Cerradas: 3" y está visible
+
+### Resumen oculto sin incidencias
+- **Dado** que no hay incidencias
+- **Cuando** abro la pantalla
+- **Entonces** `resumen` está oculto
+
+### El resumen se actualiza al cambiar de estado
+- **Dado** una incidencia `abierta`
+- **Cuando** pulso "En curso"
+- **Entonces** `resumen` dice "Abiertas: 0 · En curso: 1 · Cerradas: 0"
+
+### Aviso al crear
+- **Dado** que no hay incidencias
+- **Cuando** creo una incidencia con datos válidos
+- **Entonces** `aviso` dice "Incidencia #1 creada", está visible y `mensaje` está oculto
+
+### Aviso al cambiar de estado
+- **Dado** una incidencia `abierta` de prioridad `baja`
+- **Cuando** la cierro
+- **Entonces** `aviso` dice "Incidencia #1 cerrada"
+
+### Un error oculta el aviso
+- **Dado** que acabo de ver "Incidencia #1 creada" en `aviso`
+- **Cuando** una acción siguiente falla con un error del servidor
+- **Entonces** `aviso` está oculto y `mensaje` muestra el error
+
+### Foco y marca de error al crear
+- **Dado** que no hay incidencias
+- **Cuando** envío el formulario con aula y descripción en blanco
+- **Entonces** `campo-aula` y `campo-descripcion` llevan `aria-invalid="true"` y el foco está en `campo-aula`
+
+### La marca de error se quita al corregir
+- **Dado** un formulario con `aria-invalid="true"` en el aula
+- **Cuando** lo envío de nuevo con datos válidos
+- **Entonces** ningún campo lleva `aria-invalid`
+
+### Foco al campo aula tras crear
+- **Dado** que no hay incidencias
+- **Cuando** creo una incidencia con datos válidos
+- **Entonces** el foco está en `campo-aula`
+
+### Marca de error en el comentario de cierre
+- **Dado** una incidencia `abierta` de prioridad `alta`
+- **Cuando** pulso "Cerrar" sin comentario
+- **Entonces** `comentario-{id}` lleva `aria-invalid="true"` y tiene el foco
+
+### Botón Crear mientras espera
+- **Dado** que el servidor tarda en responder al `POST`
+- **Cuando** envío el formulario con datos válidos
+- **Entonces** `boton-crear` dice "Creando…" y, al responder, vuelve a decir "Crear"
+
+### La lista indica que está cargando
+- **Dado** que el servidor tarda en responder al listado
+- **Cuando** abro la pantalla
+- **Entonces** `lista` tiene `aria-busy="true"` y, al terminar la carga, `aria-busy="false"`
+
+### Comentario de cierre accesible
+- **Dado** una incidencia `abierta` de prioridad `alta` y otra de prioridad `baja`
+- **Cuando** las veo en la lista
+- **Entonces** el comentario de la alta dice "(obligatorio)", el de la baja "(opcional)", y ambos tienen su `aria-label`
+
+### La pantalla funciona sin resumen ni aviso
+- **Dado** una página que no tiene `resumen` ni `aviso`
+- **Cuando** creo una incidencia y cambio su estado
+- **Entonces** todo funciona igual y no hay errores
+
+### Estilos: tokens y contraste
+- **Dado** `estilos.css`
+- **Cuando** leo los tokens de color del tema claro y del oscuro
+- **Entonces** todos son `#rrggbb`, no hay colores literales fuera de esos bloques, y todos los pares texto/fondo y `--color-texto-suave` cumplen contraste ≥ 4,5:1
+
+### Estilos: accesibilidad y adaptación
+- **Dado** `estilos.css`
+- **Cuando** lo reviso
+- **Entonces** tiene tema oscuro por `prefers-color-scheme`, `:focus-visible`, `prefers-reduced-motion: reduce`, una media query `min-width`, `--alto-control` ≥ 2,5rem y ningún recurso externo
+
 ### La API no se ve afectada
 - **Dado** la API arrancada
 - **Cuando** uso cualquier ruta de `spec.md`
@@ -222,6 +349,7 @@ Los botones de estado se llaman "En curso" y "Cerrar".
 - Usuarios, login, permisos.
 - Refresco automático (polling) o tiempo real.
 - Frameworks, build, npm, CDN, tests en navegador real (Playwright/Selenium).
+- Interruptor de tema, filtros, orden inverso, confirmación antes de cerrar, fechas, iconos externos.
 - Internacionalización (solo español).
 - Límite de longitud de `aula` y `descripcion` (la API no lo define).
 
