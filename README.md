@@ -44,12 +44,14 @@ Mismo método que la API, con el requisito de no perder el control del agente. C
 | `test` | Tests del frontend en rojo (pytest y `node:test`), con DOM y API falsos |
 | `feat` | `frontend/` y el montaje `/ui` en `app/main.py`, hasta verde sin tocar los tests |
 | `docs` / `test` / `feat` | Ronda de robustez: error sin `loc`, cargas concurrentes y solo se publican los ficheros de la pantalla |
+| `docs` / `test` / `feat` | Ronda de interfaz (rama `feat/frontend-ui`): estilos con tokens, tema oscuro automático, insignias, resumen, avisos de éxito, foco y `aria-invalid`. Los tests de estilos comprueban contraste AA calculado desde los tokens |
 
 Cómo está organizado:
 
 - `frontend/logica.js`: reglas puras (transiciones, validaciones, textos de error).
 - `frontend/app.js`: vista y peticiones. Los datos de la API se pintan siempre con `textContent`.
-- `frontend/tests/`: tests de node y ayudas (`ayudas/dom_falso.mjs`, `ayudas/api_falsa.mjs`).
+- `frontend/estilos.css`: todos los colores son variables en `:root` (claro) y en el bloque `prefers-color-scheme: dark`; el resto usa `var(--...)`.
+- `frontend/tests/`: tests de node y ayudas (`ayudas/dom_falso.mjs`, `ayudas/dom_falso_ext.mjs`, `ayudas/api_falsa.mjs`).
 - `.claude/hooks/proteger_tests.py`: bloquea editar los ficheros de `tests/` y `frontend/tests/` que ya están en git. No cubre lo que se haga desde la terminal, así que sigue haciendo falta revisar `git diff -- tests frontend/tests`.
 
 Para cambiar el frontend: primero `spec_frontend.md`, después tests nuevos en ficheros nuevos y en rojo, y por último el código hasta verde.
@@ -67,6 +69,7 @@ Para cambiar el frontend: primero `spec_frontend.md`, después tests nuevos en f
 9. Con dos pestañas abiertas, cierra una incidencia en una y pulsa "En curso" sobre la misma en la otra: aparece "Cambio de estado no permitido" y la tarjeta se actualiza a Cerrada.
 10. Para el fallo de red, para el servidor, intenta crear una incidencia (sale "No se pudo conectar con el servidor" y el formulario conserva lo escrito), vuelve a arrancarlo y reintenta.
 11. Comprueba que `http://localhost:8000/ui/package.json` da 404 y que `/docs` sigue funcionando.
+12. Cambia el tema de tu sistema a oscuro y recarga: la pantalla debe seguirlo. Prueba también con la ventana estrecha (móvil) y navega con el tabulador: el foco debe verse siempre.
 
 ## Recorrer el taller
 
