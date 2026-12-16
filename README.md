@@ -21,6 +21,53 @@ Abre <http://localhost:8000/docs> para probarla desde el navegador. En Linux o m
 
 Para pasar los tests: `pytest -q`
 
+## Frontend
+
+Una pantalla web sencilla para registrar incidencias y hacerlas avanzar hasta cerrarlas. La sirve la propia API en <http://localhost:8000/ui/> (mismo origen, sin build, sin npm ni librerías externas).
+
+```bash
+uvicorn app.main:app --reload     # y abre http://localhost:8000/ui/
+pytest -q                         # tests de la API y del contrato de /ui/
+node --test frontend/tests        # tests de la lógica y la vista (Node 20, sin dependencias)
+```
+
+Los datos están en memoria: al reiniciar el servidor se pierden.
+
+### Cómo se hizo
+
+Mismo método que la API, con el requisito de no perder el control del agente. Cada paso es un commit de la rama `feat/frontend-sdd`:
+
+| Paso | Qué hay |
+| :--- | :--- |
+| `docs` | `spec_frontend.md`: escenarios Dado/Cuando/Entonces y contrato de identificadores |
+| `chore` | `AGENTS.md` ampliado, hook que protege los tests y skills `/tests-frontend` y `/revisar-diff` |
+| `test` | Tests del frontend en rojo (pytest y `node:test`), con DOM y API falsos |
+| `feat` | `frontend/` y el montaje `/ui` en `app/main.py`, hasta verde sin tocar los tests |
+| `docs` / `test` / `feat` | Ronda de robustez: error sin `loc`, cargas concurrentes y solo se publican los ficheros de la pantalla |
+
+Cómo está organizado:
+
+- `frontend/logica.js`: reglas puras (transiciones, validaciones, textos de error).
+- `frontend/app.js`: vista y peticiones. Los datos de la API se pintan siempre con `textContent`.
+- `frontend/tests/`: tests de node y ayudas (`ayudas/dom_falso.mjs`, `ayudas/api_falsa.mjs`).
+- `.claude/hooks/proteger_tests.py`: bloquea editar los ficheros de `tests/` y `frontend/tests/` que ya están en git. No cubre lo que se haga desde la terminal, así que sigue haciendo falta revisar `git diff -- tests frontend/tests`.
+
+Para cambiar el frontend: primero `spec_frontend.md`, después tests nuevos en ficheros nuevos y en rojo, y por último el código hasta verde.
+
+### Prueba a mano
+
+1. Arranca el servidor y abre <http://localhost:8000/ui/>. Debe verse "No hay incidencias.".
+2. Crea una incidencia con aula "12", descripción "El proyector no enciende" y prioridad Alta. Aparece una tarjeta Abierta y el formulario se vacía.
+3. Intenta crear con el aula en blanco o solo espacios: sale un aviso y no se crea nada.
+4. En la tarjeta de prioridad Alta pulsa "Cerrar" sin comentario: aviso, y sigue Abierta.
+5. Pulsa "En curso": pasa a En curso y solo queda el botón "Cerrar".
+6. Escribe un comentario y pulsa "Cerrar": pasa a Cerrada, muestra el comentario y ya no tiene botones.
+7. Crea una de prioridad Baja y ciérrala sin comentario: se cierra.
+8. Escribe `<b>hola</b>` en la descripción: debe verse tal cual, sin negrita.
+9. Con dos pestañas abiertas, cierra una incidencia en una y pulsa "En curso" sobre la misma en la otra: aparece "Cambio de estado no permitido" y la tarjeta se actualiza a Cerrada.
+10. Para el fallo de red, para el servidor, intenta crear una incidencia (sale "No se pudo conectar con el servidor" y el formulario conserva lo escrito), vuelve a arrancarlo y reintenta.
+11. Comprueba que `http://localhost:8000/ui/package.json` da 404 y que `/docs` sigue funcionando.
+
 ## Recorrer el taller
 
 | Etiqueta o rama | Qué hay |
