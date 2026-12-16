@@ -28,6 +28,7 @@ export function iniciar({ documento, fetch }) {
   const reintentar = buscar("reintentar");
 
   let creando = false;
+  let ultimaCarga = 0; // número de la última carga pedida
 
   function mostrarMensaje(texto) {
     zonaMensaje.textContent = texto;
@@ -97,12 +98,15 @@ export function iniciar({ documento, fetch }) {
 
   // Vuelve a pedir la lista a la API. No toca el mensaje salvo que falle.
   async function cargar() {
+    const numero = ++ultimaCarga;
     try {
       const incidencias = await peticion("/incidencias");
+      if (numero !== ultimaCarga) return; // ya hay una carga más reciente
       lista.replaceChildren(...incidencias.map(pintarTarjeta));
       vacio.hidden = incidencias.length > 0;
       reintentar.hidden = true;
     } catch (error) {
+      if (numero !== ultimaCarga) return;
       mostrarMensaje(error.message);
       vacio.hidden = true;
       reintentar.hidden = false;

@@ -36,7 +36,12 @@ export function textoError(datos, codigo) {
   const detalle = datos?.detail;
   if (typeof detalle === "string") return detalle;
   if (Array.isArray(detalle) && detalle.length > 0) {
-    return detalle.map((e) => `${e.loc.slice(1).join(".")}: ${e.msg}`).join("; ");
+    return detalle
+      .map((e) => {
+        const campo = (e.loc ?? []).slice(1).join(".");
+        return campo ? `${campo}: ${e.msg}` : String(e.msg);
+      })
+      .join("; ");
   }
   return `Error ${codigo}`;
 }

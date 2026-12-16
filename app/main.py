@@ -83,10 +83,23 @@ def cambiar_estado(id_incidencia: int, cambio: CambioEstado) -> Incidencia:
     return incidencia
 
 
+# Únicos ficheros de frontend/ que se publican en /ui/
+FICHEROS_PUBLICOS = {".", "", "index.html", "app.js", "logica.js", "estilos.css"}
+
+
+class PantallaEstatica(StaticFiles):
+    """Sirve solo la pantalla; el resto de frontend/ (tests, package.json) da 404."""
+
+    async def get_response(self, path, scope):
+        if path.strip("/") not in FICHEROS_PUBLICOS:
+            raise HTTPException(status_code=404)
+        return await super().get_response(path, scope)
+
+
 # Pantalla web estática (spec_frontend.md), en el mismo origen que la API.
 # Va al final para que no tape ninguna ruta de la API.
 app.mount(
     "/ui",
-    StaticFiles(directory=Path(__file__).parent.parent / "frontend", html=True),
+    PantallaEstatica(directory=Path(__file__).parent.parent / "frontend", html=True),
     name="ui",
 )
