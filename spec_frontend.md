@@ -92,7 +92,9 @@ Reglas de presentación y de experiencia de uso. No cambian el contrato de datos
   `mensaje` y `aviso` nunca se ven a la vez. Al empezar cualquier acción se oculta el aviso anterior.
 - **Foco y validación:** si falla la validación al crear, los campos con error llevan
   `aria-invalid="true"` y el foco va al primero (aula antes que descripción). Si falta el comentario
-  al cerrar una `alta`, lo mismo con `comentario-{id}`. El atributo se quita al volver a intentarlo.
+  al cerrar una `alta`, lo mismo con `comentario-{id}`. El atributo se quita al volver a intentarlo
+  y también **en cuanto el usuario escribe en ese campo** (evento `input`); solo en el campo
+  que se edita, los demás conservan su marca.
   Tras crear con éxito el foco vuelve a `campo-aula`.
 - **Botón Crear:** mientras espera la respuesta muestra "Creando…" y vuelve a "Crear" al terminar.
 - **Carga:** `lista` lleva `aria-busy="true"` mientras se carga y `aria-busy="false"` al terminar
@@ -297,6 +299,16 @@ Reglas de presentación y de experiencia de uso. No cambian el contrato de datos
 - **Dado** un formulario con `aria-invalid="true"` en el aula
 - **Cuando** lo envío de nuevo con datos válidos
 - **Entonces** ningún campo lleva `aria-invalid`
+
+### La marca de error se quita al escribir en el campo
+- **Dado** un formulario con `aria-invalid="true"` en el aula y en la descripción
+- **Cuando** escribo en el aula
+- **Entonces** el aula ya no lleva `aria-invalid` y la descripción conserva el suyo
+
+### La marca de error del comentario se quita al escribir
+- **Dado** una incidencia `abierta` de prioridad `alta` cuyo comentario lleva `aria-invalid="true"`
+- **Cuando** escribo en el comentario
+- **Entonces** el comentario ya no lleva `aria-invalid`
 
 ### Foco al campo aula tras crear
 - **Dado** que no hay incidencias
