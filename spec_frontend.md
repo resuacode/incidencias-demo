@@ -8,6 +8,8 @@ La API no cambia: este documento solo describe la interfaz.
 ## Alcance técnico
 - Páginas estáticas (HTML, JS y CSS) en `frontend/`, servidas por la propia API en `/ui/`
   (mismo origen: rutas relativas, sin CORS).
+- Bajo `/ui/` solo se sirven `index.html`, `app.js`, `logica.js` y `estilos.css`.
+  El resto de `frontend/` (`package.json`, `tests/`...) no se publica y da 404.
 - Sin frameworks, sin paso de compilación, sin CDN, sin librerías externas.
 - La lógica pura (reglas, validaciones, textos de error) vive en `frontend/logica.js`;
   la vista (DOM y peticiones) en `frontend/app.js`.
@@ -65,7 +67,10 @@ Los botones de estado se llaman "En curso" y "Cerrar".
 - Errores del servidor: se muestra el `detail` si es texto (p. ej. "Incidencia no encontrada");
   si es la lista de errores de validación (422) se muestra `campo: mensaje` por cada error;
   si no hay cuerpo legible, "Error {código}".
+- Si un error de validación no trae `loc`, se muestra solo su `msg` (sin prefijo ni fallo).
 - Fallo de red (no hay respuesta): mensaje "No se pudo conectar con el servidor".
+- Si hay varias cargas de la lista a la vez, la pantalla muestra siempre el resultado de la
+  **última pedida**: la respuesta de una carga anterior que llega tarde se descarta.
 - Al hacer una acción con éxito se borra el mensaje anterior.
 - Mientras una petición está en curso, el botón pulsado se desactiva (evita dobles envíos).
 
@@ -190,6 +195,21 @@ Los botones de estado se llaman "En curso" y "Cerrar".
 - **Dado** la API arrancada
 - **Cuando** pido `GET /ui/`, `/ui/app.js`, `/ui/logica.js` y `/ui/estilos.css`
 - **Entonces** recibo 200 en las cuatro, y el HTML contiene todos los identificadores del contrato
+
+### Error de validación sin ubicación
+- **Dado** que el servidor responde 422 con un error de validación sin `loc` y con `msg` "Valor no válido"
+- **Cuando** pulso Crear con datos que la pantalla da por válidos
+- **Entonces** veo "Valor no válido" en el mensaje, sin fallar
+
+### Una carga antigua no pisa a la nueva
+- **Dado** una carga de la lista que tarda en responder con datos antiguos
+- **Cuando** se pide otra carga que responde antes con datos nuevos y después llega la antigua
+- **Entonces** la lista sigue mostrando los datos nuevos
+
+### Solo se sirven los ficheros de la pantalla
+- **Dado** la API arrancada
+- **Cuando** pido `/ui/package.json`, `/ui/tests/vista.test.mjs` y `/ui/tests/ayudas/dom_falso.mjs`
+- **Entonces** recibo 404 en los tres
 
 ### La API no se ve afectada
 - **Dado** la API arrancada
